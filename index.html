@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SOCCOM – St. James the Great Parish</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(135deg,#0b1a3a,#1d3c78);color:white;text-align:center;}
+
+/* LOADER */
+#loader{position:fixed;width:100%;height:100vh;background:#0b1a3a;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;}
+#loader img{width:120px;animation:spin 3s linear infinite;}
+@keyframes spin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+
+.container{display:none;padding:20px;max-width:900px;margin:auto;}
+
+/* LOGOS */
+.logoRow{display:flex;justify-content:center;gap:20px;margin:20px 0;}
+.logoRow img{width:80px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%{transform:translateY(0);}50%{transform:translateY(-10px);}100%{transform:translateY(0);}}
+
+h1,h2,h3{margin:5px 0;}
+.mainText{color:white;}
+.soccomTitle{color:gold;font-size:22px;font-weight:bold;}
+
+.card{background:white;color:black;padding:15px;border-radius:12px;margin:15px 0;}
+
+.member{display:flex;align-items:center;justify-content:space-between;background:#f3f3f3;margin:8px;padding:10px;border-radius:10px;cursor:pointer;}
+.member img{width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid gold;}
+
+button{background:gold;border:none;padding:8px 14px;border-radius:6px;margin:5px;font-weight:bold;cursor:pointer;}
+
+/* MODALS */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);justify-content:center;align-items:center;}
+.modalContent{background:white;color:black;padding:20px;border-radius:12px;width:300px;}
+
+.socialBtn{display:block;margin:5px;padding:10px;border-radius:8px;color:white;text-decoration:none;font-weight:bold;}
+.fb{background:#1877f2}
+.insta{background:#e1306c}
+.other{background:#555}
+</style>
+</head>
+
+<body>
+
+<!-- LOADING -->
+<div id="loader">
+<img src="ministry_logo.png">
+<h2>Social Communication Ministry</h2>
+</div>
+
+<div class="container" id="main">
+
+<!-- LOGOS -->
+<div class="logoRow">
+<img src="diocese_logo.png">
+<img src="parish_logo.png">
+<img src="ministry_logo.png">
+</div>
+
+<h2 class="mainText">Roman Catholic Diocese of Alaminos</h2>
+<h2 class="mainText">St. James the Great Parish</h2>
+<h2 class="mainText">Bolinao, Pangasinan</h2>
+<h3 class="soccomTitle">Social Communication Ministry</h3>
+<h3>(SOCCOM)</h3>
+
+<!-- FACEBOOK -->
+<div class="card">
+<h3><i class="fa-brands fa-facebook"></i> Official Facebook Page</h3>
+<a href="https://www.facebook.com/JamestheGreater1609" target="_blank">
+<button>Visit Page</button>
+</a>
+</div>
+
+<!-- MEMBERS -->
+<div class="card">
+<h3>SOCCOM Members</h3>
+<div id="members"></div>
+</div>
+
+<button onclick="openLogin()">Admin Login</button>
+
+<div id="adminPanel" class="card" style="display:none">
+<input id="name" placeholder="Name">
+<input id="photo" placeholder="Photo URL">
+<input id="links" placeholder="Links comma separated">
+<br>
+<button onclick="addOrUpdateMember()" id="saveBtn">Add Member</button>
+<button onclick="cancelEdit()" id="cancelBtn" style="display:none">Cancel</button>
+</div>
+
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal" class="modal">
+<div class="modalContent">
+<h3>Admin Login</h3>
+<input id="adminPass" type="password"><br>
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profileModal" class="modal">
+<div class="modalContent">
+<h3 id="profileName"></h3>
+<div id="socialLinks"></div>
+<button onclick="closeProfile()">Close</button>
+</div>
+</div>
+
+<script>
+let members=[];
+let editIndex=-1;
+let isAdmin=false;
+
+function display(){
+let area=document.getElementById("members");
+area.innerHTML="";
+
+members.forEach((m,i)=>{
+let div=document.createElement("div");
+div.className="member";
+div.onclick=()=>showProfile(m);
+
+div.innerHTML=`
+<div style="display:flex;gap:10px;align-items:center;">
+<img src="${m.photo}" onerror="this.src='https://via.placeholder.com/60'">
+<b>${m.name}</b>
+</div>
+${isAdmin?`<div>
+<button onclick="event.stopPropagation();editMember(${i})">Edit</button>
+<button onclick="event.stopPropagation();deleteMember(${i})">Delete</button>
+</div>`:''}
+`;
+
+area.appendChild(div);
+});
+}
+
+function showProfile(m){
+document.getElementById("profileModal").style.display="flex";
+document.getElementById("profileName").innerText=m.name;
+let area=document.getElementById("socialLinks");
+area.innerHTML="";
+
+m.links.forEach(link=>{
+let a=document.createElement("a");
+a.href=link;
+a.target="_blank";
+a.className="socialBtn";
+
+if(link.includes("facebook")){a.classList.add("fb");a.innerHTML="<i class='fa-brands fa-facebook'></i> Facebook";}
+else if(link.includes("instagram")){a.classList.add("insta");a.innerHTML="<i class='fa-brands fa-instagram'></i> Instagram";}
+else if(link.includes("tiktok")){a.classList.add("other");a.innerHTML="<i class='fa-brands fa-tiktok'></i> TikTok";}
+else{a.classList.add("other");a.innerText="Link";}
+
+area.appendChild(a);
+});
+}
+
+function closeProfile(){document.getElementById("profileModal").style.display="none";}
+
+function editMember(i){
+let m=members[i];
+name.value=m.name;photo.value=m.photo;links.value=m.links.join(",");
+editIndex=i;saveBtn.innerText="Update";cancelBtn.style.display="inline-block";
+}
+
+function cancelEdit(){editIndex=-1;name.value="";photo.value="";links.value="";saveBtn.innerText="Add Member";cancelBtn.style.display="none";}
+
+function openLogin(){loginModal.style.display="flex";}
+function login(){if(adminPass.value==="admin123"){isAdmin=true;adminPanel.style.display="block";loginModal.style.display="none";display();}else alert("Wrong password");}
+
+// LOADER
+setTimeout(()=>{loader.style.display="none";main.style.display="block";},1500);
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyBbyGQhbgrTxJTd9qW0yYHsz77HTrfTBlQ",
+authDomain:"soccom-website-9f9cb.firebaseapp.com",
+databaseURL:"https://soccom-website-9f9cb-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId:"soccom-website-9f9cb",
+storageBucket:"soccom-website-9f9cb.appspot.com",
+messagingSenderId:"178099193598",
+appId:"1:178099193598:web:db2eac0a0370c8f989c7af"};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const membersRef=ref(db,"members");
+
+onValue(membersRef,(snapshot)=>{
+const data=snapshot.val();members=[];
+for(let key in data){members.push({id:key,...data[key]});}
+localStorage.setItem("members_cache",JSON.stringify(members));
+display();
+});
+
+window.addOrUpdateMember=function(){
+let n=name.value,p=photo.value,l=links.value.split(",");
+if(editIndex===-1){push(membersRef,{name:n,photo:p,links:l});}
+else{set(ref(db,"members/"+members[editIndex].id),{name:n,photo:p,links:l});}
+cancelEdit();};
+
+window.deleteMember=function(i){remove(ref(db,"members/"+members[i].id));};
+</script>
+
+</body>
+</html>
